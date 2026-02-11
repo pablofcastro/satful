@@ -70,8 +70,13 @@ class ScipVisitor(visitor.FormVisitor) :
         if not (str(pnot) in self.vars) :
             newVar = self.model.addVar(str(pnot), vtype = 'B') # the new var for the expression
             self.vars[str(pnot)] = newVar # the var for the current formula is added
-            self.model.addCons(newVar >= 1 - self.vars[str(pnot.operand)])
-            self.model.addCons(1 - newVar >= self.vars[str(pnot.operand)])
+            auxVarName = self.new_aux_var()
+            auxVar = self.model.addVar(auxVarName, vtype = 'B')
+            self.model.setObjective(auxVar, sense="minimize")
+            self.model.addCons(auxVar >=  self.vars[str(pnot.operand)])
+            self.model.addCons(newVar == 1 - auxVar)
+            #self.model.addCons(1 - newVar >= self.vars[str(pnot.operand)])
+
 
     def visit_pimplies(self,  pimplies) :
         assert str(pimplies.left) in self.vars, "error constructing the model, the left operator is not in the model"
@@ -80,11 +85,15 @@ class ScipVisitor(visitor.FormVisitor) :
             newVar = self.model.addVar(str(pimplies), vtype = 'C') # the new var for the expression
             self.vars[str(pimplies)] = newVar # the var for the current formula is added
             auxVarName = self.new_aux_var()
+            auxVarName2 = self.new_aux_var()
             auxVar = self.model.addVar(auxVarName, vtype = 'B')
+            self.model.setObjective(auxVar, sense="minimize")
             self.model.addCons(auxVar >= self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)])
-            self.model.addCons(1-auxVar >= self.vars[str(pimplies.right)] - self.vars[str(pimplies.left)])
-            self.model.addCons(newVar  == (self.vars[str(pimplies.right)]/self.vars[str(pimplies.left)]) * auxVar + (1 - auxVar)) # check issues with division by zero
-            
+            #self.model.addCons(1-auxVar >= self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)])
+            auxVar2 = self.model.addVar(auxVarName2, vtype = 'C',lb=0.0,ub=1.0)
+            self.model.addCons(auxVar2*self.vars[str(pimplies.left)] == self.vars[str(pimplies.right)])
+            self.model.addCons(newVar  == (auxVar2 * auxVar) + (1-auxVar)) # check issues with division by zero
+
     def visit_land(self, land) :
         assert str(land.left) in self.vars, "error constructing the model, the left operator is not in the model"
         assert str(land.right) in self.vars, "error constructing the model, the right operator is not in the model"
@@ -119,7 +128,7 @@ class ScipVisitor(visitor.FormVisitor) :
             auxVar = self.model.addVar(auxVarName, vtype = 'B')
             self.model.addCons(auxVar >= 1 - self.vars[str(lor.left)] - self.vars[str(lor.right)])
             self.model.addCons((1-auxVar) >= self.vars[str(lor.right)] + self.vars[str(lor.left)] - 1)
-            self.model.addCons(newVar == auxVar + (1- auxVar)*(self.vars[str(lor.left)] + self.vars[str(lor.right)]))
+            self.model.addCons(newVar == (1-auxVar) + (auxVar)*(self.vars[str(lor.left)] + self.vars[str(lor.right)]))
 
     def visit_lnot(self, lnot) : 
         assert str(lnot.operand) in self.vars, "error constructing the model, the left operator is not in the model"

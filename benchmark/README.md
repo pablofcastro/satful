@@ -37,4 +37,7 @@ The folders contains the datasets for the benchmarks.
 ``FuzzySAT/``: contains the results obtained for fuzzysat
 ``productRandomClauses/``: contains the benchmark for product formulas, generated using the script ``formulas_gen.py``. It also contains the translation of these formulas to niblos syntax.
 
+# Executing benchmarks with other tools
+
+The results obtained with fuzzySAT and MNiBLoS can be found at 
 

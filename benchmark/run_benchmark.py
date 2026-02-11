@@ -3,6 +3,7 @@ This is a basic script for running the benchmark with fuzzysat, it saves the res
 .csv files
 """
 import sys, os, subprocess, csv, re, signal
+import traceback
 
 command = '-g'
 logic = 'luk'
@@ -16,7 +17,7 @@ if sys.argv[1] == "-h" :
              Example: python run_benchmarks -g -product (runs the product logic benchmarks with Gurobi)
           """)
     exit()
-if sys.argv[1] == "-scip" :
+if sys.argv[1] == "-s" :
     command = '-s'
     print("Using SCIP solver")
 else :
@@ -25,7 +26,7 @@ else :
 if sys.argv[2] == "-product" :
     logic = 'prod'
 main_dir = "../"
-if logic == '-luk' : 
+if logic == 'luk' : 
     datasets_dir = "randomClauses"
 else :
     datasets_dir = "productRandomClauses"
@@ -48,7 +49,9 @@ for b in benchmarks :
                     row["result"] = words[2]
                 elif line.startswith("time out") :
                     row["time"] = "TO"
-        except :
+        except Exception:
+            print(Exception)
+            traceback.print_exc()
             row["result"] = "TO"
             row["time"]   = "300"
         # we add the result

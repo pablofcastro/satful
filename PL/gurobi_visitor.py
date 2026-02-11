@@ -72,9 +72,13 @@ class GurobiVisitor(visitor.FormVisitor) :
         assert str(pnot.operand) in self.vars, "the operand is not in the model"
         if not (str(pnot) in self.vars) :
             newVar = self.model.addVar(vtype=GRB.BINARY,name=str(pnot)) # the new var for the expression
-            self.model.setObjective(newVar, GRB.MINIMIZE)
             self.vars[str(pnot)] = newVar # the var for the current formula is added
-            self.model.addConstr(newVar >= (1 - self.vars[str(pnot.operand)]))
+            auxVarName = self.new_aux_var()
+            auxVar = self.model.addVar(vtype=GRB.BINARY,name=auxVarName)
+            self.model.setObjective(auxVar, GRB.MINIMIZE)
+            self.model.addConstr(auxVar >= self.vars[str(pnot.operand)])
+            self.model.addConstr(newVar == 1 - auxVar)
+            #self.model.addConstr(newVar >= (1 - self.vars[str(pnot.operand)]))
             #self.model.addConstr(newVar + self.vars[str(pnot.operand)]  <= 1.99999)  
 
     def visit_pimplies(self,  pimplies) :
@@ -87,12 +91,17 @@ class GurobiVisitor(visitor.FormVisitor) :
             auxVarName2 = self.new_aux_var()
             auxVar = self.model.addVar(vtype=GRB.BINARY,name=auxVarName)
             self.model.setObjective(auxVar, GRB.MINIMIZE)
+            self.model.addConstr(auxVar >= self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)])
+            #self.model.addConstr(newVar  == ((self.vars[str(pimplies.right)]/self.vars[str(pimplies.left)]) * (1-auxVar)) + auxVar) # check issues with division by zero
             auxVar2 = self.model.addVar(vtype=GRB.CONTINUOUS,lb = 0, ub = 1,name=auxVarName2)
-            self.model.addConstr(auxVar >= self.vars[str(pimplies.right)] - self.vars[str(pimplies.left)])
-            self.model.addConstr(1-auxVar >= self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)])
-            self.model.addConstr(newVar  == (auxVar2 * (1-auxVar)) +  (auxVar))
+            self.model.addConstr(auxVar2*self.vars[str(pimplies.left)] == self.vars[str(pimplies.right)])
+            self.model.addConstr(newVar  == ((auxVar2) * auxVar) + (1-auxVar)) # check issues with division by zero
+
+            #self.model.addConstr(auxVar >= self.vars[str(pimplies.right)] - self.vars[str(pimplies.left)])
+            #self.model.addConstr(1-auxVar >= self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)])
+            #self.model.addConstr(newVar  == (auxVar2 * (1-auxVar)) +  (auxVar))
             #self.model.addConstr(auxVar2*self.vars[str(pimplies.left)] == self.vars[str(pimplies.right)])
-            self.model.addConstr(newVar  == ((self.vars[str(pimplies.right)]/self.vars[str(pimplies.left)]) * (1-auxVar)) + auxVar) # check issues with division by zero
+            #self.model.addConstr(newVar  == ((self.vars[str(pimplies.right)]/self.vars[str(pimplies.left)]) * (1-auxVar)) + auxVar) # check issues with division by zero
 
     def visit_land(self, land) :
         assert str(land.left) in self.vars, "error constructing the model, the left operator is not in the model"
@@ -114,9 +123,9 @@ class GurobiVisitor(visitor.FormVisitor) :
             self.vars[str(limplies)] = newVar # the var for the current formula is added
             auxVarName = self.new_aux_var()
             auxVar = self.model.addVar(vtype=GRB.BINARY,name=auxVarName)
-            self.model.addConstr(auxVar >= self.vars[str(limplies.left)] - self.vars[str(limplies.right)])
+            self.model.addConstr(auxVar     >= self.vars[str(limplies.left)] - self.vars[str(limplies.right)])
             self.model.addConstr((1-auxVar) >= self.vars[str(limplies.right)] - self.vars[str(limplies.left)])
-            self.model.addConstr(newVar ==  auxVar + (1- auxVar)*(1 - self.vars[str(limplies.left)] + self.vars[str(limplies.right)]))
+            self.model.addConstr(newVar     == auxVar + (1- auxVar)*(1 - self.vars[str(limplies.left)] + self.vars[str(limplies.right)]))
 
     def visit_lor(self, lor) : 
         assert str(lor.left) in self.vars, "error constructing the model, the left operator is not in the model"
@@ -128,7 +137,7 @@ class GurobiVisitor(visitor.FormVisitor) :
             auxVar = self.model.addVar(vtype=GRB.BINARY,name=auxVarName)
             self.model.addConstr(auxVar >= 1 - self.vars[str(lor.left)] - self.vars[str(lor.right)])
             self.model.addConstr((1-auxVar) >= self.vars[str(lor.right)] + self.vars[str(lor.left)] - 1)
-            self.model.addConstr(newVar == auxVar + (1- auxVar)*(self.vars[str(lor.left)] + self.vars[str(lor.right)]))
+            self.model.addConstr(newVar == (1-auxVar) + (auxVar)*(self.vars[str(lor.left)] + self.vars[str(lor.right)]))
 
     def visit_lnot(self, lnot) : 
         assert str(lnot.operand) in self.vars, "error constructing the model, the left operator is not in the model"
@@ -136,8 +145,3 @@ class GurobiVisitor(visitor.FormVisitor) :
             newVar = self.model.addVar(vtype=GRB.CONTINUOUS, lb = 0, ub = 1,name=str(lnot))
             self.vars[str(lnot)] = newVar # the var for the current formula is added
             self.model.addConstr(newVar ==  1 - self.vars[str(lnot.operand)])
-            #auxVarName = self.new_aux_var()
-            #auxVar = self.model.addVar(auxVarName, vtype = 'B')
-            #self.model.addCons(auxVar >= 1 - self.vars[str(lnot.operand)])
-            #self.model.addCons((1-auxVar) >= self.vars[str(lnot.operand)])
-            #self.model.addCons(newVar ==  auxVar + (1- auxVar)*(1 - self.vars[str(lnot.operand)]))

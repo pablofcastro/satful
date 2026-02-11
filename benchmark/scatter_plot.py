@@ -1,36 +1,46 @@
 """
-A simple script to produce the scatter plots of the benchmark 
+A simple script to produce the scatter plots of the benchmark for Luk logic
 """
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
 
+# results obtained with gurobi 
 df_10vars_satful = pd.read_csv("GurobiResults/results-10vars.csv")
 df_20vars_satful = pd.read_csv("GurobiResults/results-20vars.csv")
 df_30vars_satful = pd.read_csv("GurobiResults/results-30vars.csv")
 df_40vars_satful = pd.read_csv("GurobiResults/results-40vars.csv")
 
+# we add a prefix with the number of vars to each number file to avoid mixing information
 i = 10
 for df in (df_10vars_satful, df_20vars_satful, df_30vars_satful, df_40vars_satful) :
     df['file'] = f"{i}"+df['file']
     i = i + 10
 
+# all the results are concatenated in one dataframe
 df_satful = pd.concat([df_10vars_satful, df_20vars_satful, df_30vars_satful, df_40vars_satful])
 
+# results for fuzzysat
 df_10vars_fuzzysat = pd.read_csv("FuzzySAT/results-10vars.csv")
 df_20vars_fuzzysat = pd.read_csv("FuzzySAT/results-20vars.csv")
 df_30vars_fuzzysat = pd.read_csv("FuzzySAT/results-30vars.csv")
 df_40vars_fuzzysat = pd.read_csv("FuzzySAT/results-40vars.csv")
+
+# we add a prefix with the number of vars to each number file to avoid mixing information
 i = 10
 for df in (df_10vars_fuzzysat, df_20vars_fuzzysat, df_30vars_fuzzysat, df_40vars_fuzzysat) :
     df['file'] = f"{i}"+df['file']
     i = i + 10
 
-for df in (df_10vars_fuzzysat, df_20vars_fuzzysat, df_30vars_fuzzysat, df_30vars_fuzzysat) :
+# info is standarized
+for df in (df_10vars_fuzzysat, df_20vars_fuzzysat, df_30vars_fuzzysat, df_40vars_fuzzysat) :
     df.loc[df['result']=="TO",["time"]] = df["time"] * 1000
     df["time"] = df["time"] / 1000
 
+# all the results for fuzzysat are merged
+df_fuzzysat = pd.concat([df_10vars_fuzzysat, df_20vars_fuzzysat, df_30vars_fuzzysat, df_40vars_fuzzysat])
 
+# scip results
 df_10vars_scip = pd.read_csv("ScipResults/results-10vars.csv")
 df_20vars_scip = pd.read_csv("ScipResults/results-20vars.csv")
 df_30vars_scip = pd.read_csv("ScipResults/results-30vars.csv")
@@ -41,14 +51,19 @@ for df in (df_10vars_scip, df_20vars_scip, df_30vars_scip, df_40vars_scip) :
     df['file'] = f"{i}"+df['file']
     i = i + 10
 
-df_fuzzysat = pd.concat([df_10vars_fuzzysat, df_20vars_fuzzysat, df_30vars_fuzzysat, df_40vars_fuzzysat])
-
+# scip results are merged
 df_scip = pd.concat([df_10vars_scip, df_20vars_scip, df_30vars_scip, df_40vars_scip])
 
+# number of timeouts for satful
 count1 = df_satful["result"].value_counts().get('TO', 0)
+
+# number of time outs for fuzzysat
 count2 = df_fuzzysat["result"].value_counts().get('TO', 0)
 
+# merged fuzzysat with satful for luk logic
 merged = pd.merge(df_fuzzysat, df_satful, on='file', how='inner')
+
+#merged fuzzysat with scip for luk logic
 merged2 = pd.merge(df_fuzzysat, df_scip, on='file', how='inner')
 
 # percent better without TO
