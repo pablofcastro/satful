@@ -8,9 +8,19 @@ SATFuL is a simple solver for fuzzy logis which includes:
 
 the tool is completly written in Python and uses MINLP solvers for solving SAT problems for these logics.
 
-# Install the tool
+# Requirements
 
-You need *Python 3.x* and Gurobi or SCIP to run the tool. 
+You need:
+
+* *Python 3.x*, 
+* The *Lark Library*,
+* *Gurobi* or *SCIP* to run the tool. 
+
+To install the lark library you can use pip:
+
+```
+pip install lark 
+```
 
 To install Gurobi you can follows the installation steps described in <https://support.gurobi.com/hc/en-us/articles/360044290292-How-do-I-install-Gurobi-for-Python>. Gurobi provides free academic licenses.
 
@@ -36,3 +46,5 @@ with option `-g` the tool uses Gurobi to solve the non-linear equations, with op
 # Benchmarks
 
 The folder *benchmarks/* contains several benchmarks for evaluating the performance of the tool. 
+
+See the README.md file there for a detailed set of instructions.

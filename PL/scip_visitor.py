@@ -116,7 +116,8 @@ class ScipVisitor(visitor.FormVisitor) :
             auxVar = self.model.addVar(auxVarName, vtype = 'B')
             self.model.addCons(auxVar >= self.vars[str(limplies.left)] - self.vars[str(limplies.right)])
             self.model.addCons((1-auxVar) >= self.vars[str(limplies.right)] - self.vars[str(limplies.left)])
-            self.model.addCons(newVar ==  auxVar + (1- auxVar)*(1 - self.vars[str(limplies.left)] + self.vars[str(limplies.right)]))
+            self.model.addCons(newVar ==  (1 - auxVar) + auxVar * (1 - self.vars[str(limplies.left)] + self.vars[str(limplies.right)]))
+            #self.model.addCons(newVar ==  auxVar + (1- auxVar)*(1 - self.vars[str(limplies.left)] + self.vars[str(limplies.right)]))
 
     def visit_lor(self, lor) : 
         assert str(lor.left) in self.vars, "error constructing the model, the left operator is not in the model"

@@ -125,7 +125,8 @@ class GurobiVisitor(visitor.FormVisitor) :
             auxVar = self.model.addVar(vtype=GRB.BINARY,name=auxVarName)
             self.model.addConstr(auxVar     >= self.vars[str(limplies.left)] - self.vars[str(limplies.right)])
             self.model.addConstr((1-auxVar) >= self.vars[str(limplies.right)] - self.vars[str(limplies.left)])
-            self.model.addConstr(newVar     == auxVar + (1- auxVar)*(1 - self.vars[str(limplies.left)] + self.vars[str(limplies.right)]))
+            self.model.addConstr(newVar     == (1-auxVar) + auxVar * (1 - self.vars[str(limplies.left)] + self.vars[str(limplies.right)]))
+            #self.model.addConstr(newVar     == auxVar + (1- auxVar)*(1 - self.vars[str(limplies.left)] + self.vars[str(limplies.right)]))
 
     def visit_lor(self, lor) : 
         assert str(lor.left) in self.vars, "error constructing the model, the left operator is not in the model"
