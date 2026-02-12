@@ -39,5 +39,27 @@ The folders contains the datasets for the benchmarks.
 
 # Executing benchmarks with other tools
 
-The results obtained with fuzzySAT and MNiBLoS can be found at 
+The results obtained with fuzzySAT and MNiBLoS can be replicated using docker images:
+
+## MNiBLoS
+
+For executing MNiBLoS you can download a docker image containing the tool. This can be done executing the following commands:
+```
+docker pull pablofcastro/mniblos
+docker run -it pablofcastro/mniblos bash
+cd mniblos
+```
+there you will find a `README.md` with the instructions and a folder `benchmarks` with the files.
+
+## FuzzySAT
+
+To run fuzzySAT you can download a docker image containing the tool. Execute the following commands:
+```
+docker pull pablofcastro/fuzzysat
+docker run -it pablofcastro/fuzzysat bash
+cd App/FuzzySAT/scripts
+python run_benchmarks.py
+```
+
+All the results are saved in .csv files.
 
