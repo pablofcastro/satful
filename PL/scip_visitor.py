@@ -1,20 +1,27 @@
 import form_visitor as visitor
-
+from pyscipopt import SCIP_PARAMSETTING
 class ScipVisitor(visitor.FormVisitor) :
     
     def __init__(self, model) :
         self.model = model # the scip model
         self.vars = {} # a dict to save the vars of the model
         self.number_aux_vars = 0;
+        self.prop_vars = []
+        self.model.setParam("numerics/feastol", 1e-8)    
+        #self.model.hideOutput()
+        #self.model.setParam("numerics/lpfeastolfactor", 1.0)
+        #self.model.setHeuristics(SCIP_PARAMSETTING.DEFAULT) 
+        
  
     def visit_var(self, var) :
         if  not (str(var) in self.vars) :
             newVar = self.model.addVar(str(var), vtype = 'C', lb=0.0, ub=1.0)
             self.vars[str(var)] = newVar
+            self.prop_vars.append(str(var)) 
     
     def visit_constant(self, cons) :
         if  not (str(cons) in self.vars) :
-            newVar = self.model.addVar(str(cons), vtype = 'C')
+            newVar = self.model.addVar(str(cons), vtype = 'C', lb=0.0, ub=1.0)
             self.vars[str(cons)] = newVar
             self.model.addCons(newVar == eval(str(cons)))
     
@@ -70,29 +77,29 @@ class ScipVisitor(visitor.FormVisitor) :
         if not (str(pnot) in self.vars) :
             newVar = self.model.addVar(str(pnot), vtype = 'B') # the new var for the expression
             self.vars[str(pnot)] = newVar # the var for the current formula is added
-            auxVarName = self.new_aux_var()
-            auxVar = self.model.addVar(auxVarName, vtype = 'B')
-            self.model.setObjective(auxVar, sense="minimize")
-            self.model.addCons(auxVar >=  self.vars[str(pnot.operand)])
-            self.model.addCons(newVar == 1 - auxVar)
-            #self.model.addCons(1 - newVar >= self.vars[str(pnot.operand)])
-
+            epsilon  = 1e-5
+            self.model.addCons(self.vars[str(pnot.operand)] <= 1 - newVar)
+            self.model.addCons(self.vars[str(pnot.operand)] + newVar  >= epsilon)
 
     def visit_pimplies(self,  pimplies) :
         assert str(pimplies.left) in self.vars, "error constructing the model, the left operator is not in the model"
         assert str(pimplies.right) in self.vars, "error constructing the model, the right operator is not in the model"
         if not (str(pimplies) in self.vars) :
-            newVar = self.model.addVar(str(pimplies), vtype = 'C') # the new var for the expression
+            newVar = self.model.addVar(str(pimplies), vtype = 'C', lb=0.0,ub=1.0) # the new var for the expression
             self.vars[str(pimplies)] = newVar # the var for the current formula is added
             auxVarName = self.new_aux_var()
             auxVarName2 = self.new_aux_var()
             auxVar = self.model.addVar(auxVarName, vtype = 'B')
-            self.model.setObjective(auxVar, sense="minimize")
+            auxVar2 = self.model.addVar(auxVarName2, vtype = 'C')
+            #self.model.setObjective(auxVar, sense="minimize")
+            self.model.addConsIndicator(self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)] >= 0, binvar=auxVar)
+            #self.model.addConsIndicator(self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)] <= 0, binvar=auxVar, activeinverse=True)
             self.model.addCons(auxVar >= self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)])
-            #self.model.addCons(1-auxVar >= self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)])
-            auxVar2 = self.model.addVar(auxVarName2, vtype = 'C',lb=0.0,ub=1.0)
-            self.model.addCons(auxVar2*self.vars[str(pimplies.left)] == self.vars[str(pimplies.right)])
-            self.model.addCons(newVar  == (auxVar2 * auxVar) + (1-auxVar)) # check issues with division by zero
+            self.model.addCons(1-auxVar >= self.vars[str(pimplies.right)] - self.vars[str(pimplies.left)])
+            self.model.addCons(newVar >= 1 - auxVar)
+            self.model.addCons(auxVar2 * (self.vars[str(pimplies.left)] - self.vars[str(pimplies.right)]) >= auxVar) 
+            self.model.addCons(self.vars[str(pimplies.right)] - (1-auxVar) <= newVar * self.vars[str(pimplies.left)])
+            self.model.addCons(self.vars[str(pimplies.right)] + (1-auxVar) >= newVar * self.vars[str(pimplies.left)])
 
     def visit_land(self, land) :
         assert str(land.left) in self.vars, "error constructing the model, the left operator is not in the model"
